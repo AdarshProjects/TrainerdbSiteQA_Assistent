@@ -117,11 +117,11 @@ chrome://extensions
 
 ---
 
-# Demo Video
+# Demo Images
 
 Watch the project demonstration here:
 
-**Demo Video:**  
+**Demo Images:**  
 <img width="1085" height="602" alt="44444444444444444444444" src="https://github.com/user-attachments/assets/154877bb-c1d3-4044-a634-d3a5e04443ff" />
 <img width="1007" height="582" alt="55555555555555555555" src="https://github.com/user-attachments/assets/d4158a9d-1b8c-4706-b453-30cb61f281ca" />
 <img width="1027" height="595" alt="6666666666666666666" src="https://github.com/user-attachments/assets/0612dca8-c514-459e-988d-6e636936405e" />
