@@ -1,60 +1,166 @@
-# TrainerDB AI Assistant — Chrome Extension (MVP)
+# TrainerDB AI Assistant – Chrome Extension
 
-A Chrome extension popup that reads the text of whatever page you're currently
-viewing and lets you ask an AI (Claude) questions about it.
+An AI-powered Chrome Extension that scans the content of the currently opened webpage and allows users to ask questions about that page using Google's Gemini AI.
 
-## How it works
-1. You open any page (e.g. trainerdb.com) and click the extension icon.
-2. It automatically scans the visible text of that page.
-3. You type a question in the chat box — it sends your question + the page
-   text to Claude's API and shows the answer.
+Instead of manually searching through long webpages, the extension reads the visible content, provides it as context to the LLM, and generates accurate, context-aware responses.
 
-## Step 1 — Get an API key
-1. Go to https://console.anthropic.com
-2. Sign up / log in, then create an API key under "API Keys".
-3. Copy the key (starts with `sk-ant-...`). Keep it private — treat it like a password.
+---
 
-## Step 2 — Load the extension in Chrome
-1. Open Chrome and go to `chrome://extensions`
-2. Turn on **Developer mode** (top-right toggle).
-3. Click **Load unpacked**.
-4. Select this folder (`trainerdb-assistant`).
-5. The extension will appear in your toolbar (puzzle-piece icon → pin it).
+# Features
 
-## Step 3 — Use it
-1. Click the extension icon on any page.
-2. First time only: click the ⚙️ icon, paste your API key, click **Save Key**.
-3. It auto-scans the current page. Click **↻ Scan Page** any time to re-read
-   the page (e.g. after navigating).
-4. Type a question and hit Enter / click Send.
+- Scan the visible content of any webpage.
+- Ask questions about the current page.
+- AI-powered responses using Google Gemini.
+- Refresh/Rescan page content anytime.
+- Simple and lightweight chat interface.
+- Secure local storage for the API key.
+- Fast and easy Chrome Extension setup.
 
-## Notes & limitations (read before showing this to anyone else)
-- **Your API key is stored only in your local browser's extension storage**
-  (`chrome.storage.local`) — it is not sent anywhere except directly to
-  Anthropic's API when you ask a question.
-- Because this calls the Anthropic API **directly from the browser**, the key
-  is technically visible to anyone who inspects the extension's storage on
-  your machine. This is fine for personal use/testing, but **do not publish
-  this to the Chrome Web Store as-is** — for a real product you'd route calls
-  through your own backend server so the key never touches the browser.
-- Page scanning uses `document.body.innerText`, so it grabs visible text only
-  (not images, not text behind buttons that require clicking, not iframes).
-  This is why it works for reading job listings/text content, but won't "see"
-  something like a video or a canvas-rendered chart.
-- Page content is capped at 15,000 characters to keep requests fast and
-  affordable — long pages get truncated.
-- Conversation memory is per-session only (closing the popup clears history)
-  — this is intentional for the MVP, easy to extend with `chrome.storage`
-  later if you want persistent chat history.
+---
 
-## Natural next steps (once this works)
-1. **Persist chat history** across popup opens using `chrome.storage.local`.
-2. **Multi-page context**: let the user add several tabs/pages to context
-   (e.g. homepage + job-list + trainers) instead of just the active tab.
-3. **Move the API key server-side**: build a tiny backend (even a free
-   Cloudflare Worker) that holds the real key, and have the extension call
-   your backend instead of Anthropic directly — this is the safe way to ship
-   this to other users.
-4. **Highlight-to-ask**: let the user select text on the page and right-click
-   → "Ask AI about this" instead of always using the whole page.
-5. **Streaming responses** instead of waiting for the full answer.
+# Requirements
+
+- Google Chrome Browser
+- Google Gemini API Key
+- Internet Connection
+
+---
+
+# Supported AI Provider
+
+Currently, this project uses the **Google Gemini API** for generating AI responses.
+
+---
+
+# Project Workflow
+
+1. Open any webpage.
+2. Click the TrainerDB AI Assistant extension.
+3. The extension scans the visible content of the page.
+4. The scanned content is used as context for Gemini AI.
+5. Ask any question related to the webpage.
+6. Gemini generates an answer based on the available page content.
+
+---
+
+# Installation
+
+## 1. Clone the Repository
+
+```bash
+git clone <repository-url>
+cd trainerdb-ai-assistant
+```
+
+---
+
+## 2. Get a Gemini API Key
+
+1. Visit Google AI Studio.
+2. Create a Gemini API Key.
+3. Copy your API Key.
+
+---
+
+## 3. Load the Extension in Chrome
+
+1. Open Chrome.
+2. Navigate to:
+
+```
+chrome://extensions
+```
+
+3. Enable **Developer Mode**.
+4. Click **Load Unpacked**.
+5. Select the project folder.
+6. Pin the extension from the Chrome toolbar.
+
+---
+
+## 4. Configure the Extension
+
+1. Open the extension.
+2. Click the **Settings** icon.
+3. Paste your Gemini API Key.
+4. Save the key.
+
+---
+
+## 5. Start Using
+
+- Open any webpage.
+- Launch the extension.
+- Ask questions about the current page.
+- Refresh the page context whenever needed.
+
+---
+
+# Security
+
+- API keys are stored locally using Chrome Extension Storage.
+- Keys are never stored inside the repository.
+- For production deployment, it is recommended to move API requests to a backend server to keep API keys secure.
+
+---
+
+# Future Improvements
+
+- Persistent chat history.
+- Multi-page context support.
+- Backend API integration.
+- Streaming AI responses.
+- Highlight selected text and ask AI.
+- Website-wide search.
+- Voice interaction.
+- RAG-based retrieval for large websites.
+
+---
+
+# Demo Video
+
+Watch the project demonstration here:
+
+**Demo Video:**  
+<img width="1085" height="602" alt="44444444444444444444444" src="https://github.com/user-attachments/assets/154877bb-c1d3-4044-a634-d3a5e04443ff" />
+<img width="1007" height="582" alt="55555555555555555555" src="https://github.com/user-attachments/assets/d4158a9d-1b8c-4706-b453-30cb61f281ca" />
+<img width="1027" height="595" alt="6666666666666666666" src="https://github.com/user-attachments/assets/0612dca8-c514-459e-988d-6e636936405e" />
+<img width="962" height="582" alt="77777777777777777777777777" src="https://github.com/user-attachments/assets/53b6e021-0d61-4cf0-b18e-6b6515a9bcee" />
+
+
+---
+
+# How to Publish the Extension
+
+After development, the extension can be published to the Chrome Web Store.
+
+### Steps
+
+1. Create a developer account on the Chrome Web Store.
+2. Pay the one-time registration fee (if applicable).
+3. Zip the extension project.
+4. Upload the ZIP file to the Chrome Web Store Dashboard.
+5. Fill in:
+   - Extension Name
+   - Description
+   - Screenshots
+   - Icons
+   - Privacy Policy
+6. Submit the extension for Google's review.
+7. Once approved, users can install it directly from the Chrome Web Store.
+
+---
+
+# Tech Stack
+
+- HTML
+- CSS
+- JavaScript
+- Chrome Extension Manifest V3
+- Google Gemini API
+
+---
+
+# License
+
+This project is intended for educational and development purposes.
