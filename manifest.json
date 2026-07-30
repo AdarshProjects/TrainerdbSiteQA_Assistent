@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "description": "Ask questions about the current page and get AI-powered answers using its content.",
   "permissions": ["activeTab", "scripting", "storage"],
-  "host_permissions": ["https://api.anthropic.com/*"],
+  "host_permissions": ["https://generativelanguage.googleapis.com/*"],
   "action": {
     "default_popup": "popup.html",
     "default_title": "TrainerDB Assistant"

@@ -22,7 +22,17 @@ function addMessage(role, text) {
 // ---------- API KEY HANDLING ----------
 async function getApiKey() {
   const { apiKey } = await chrome.storage.local.get("apiKey");
-  return apiKey || "";
+  if (apiKey) return apiKey;
+
+  // Optional local config.js
+  if (
+    typeof LOCAL_API_KEY !== "undefined" &&
+    LOCAL_API_KEY !== "PASTE_YOUR_KEY_HERE"
+  ) {
+    return LOCAL_API_KEY;
+  }
+
+  return "";
 }
 
 async function initSettings() {
@@ -36,99 +46,206 @@ settingsBtn.addEventListener("click", () => {
 
 saveKeyBtn.addEventListener("click", async () => {
   const key = apiKeyInput.value.trim();
+
   if (!key) return;
-  await chrome.storage.local.set({ apiKey: key });
+
+  await chrome.storage.local.set({
+    apiKey: key,
+  });
+
   apiKeyInput.value = "";
   settingsPanel.classList.add("hidden");
-  addMessage("system", "API key saved.");
+
+  addMessage("system", "Gemini API Key Saved Successfully.");
 });
 
 // ---------- PAGE SCANNING ----------
 async function scanCurrentPage() {
   contextStatus.textContent = "Scanning page...";
+
   try {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    const [{ result }] = await chrome.scripting.executeScript({
-      target: { tabId: tab.id },
-      func: () => document.body.innerText,
+    const [tab] = await chrome.tabs.query({
+      active: true,
+      currentWindow: true,
     });
 
-    // Keep it within a reasonable size for the model
-    pageContext = (result || "").slice(0, 15000);
-    const title = tab.title || "this page";
+    const [{ result }] = await chrome.scripting.executeScript({
+      target: {
+        tabId: tab.id,
+      },
+      func: () => {
+  const page = {
+    title: document.title,
+
+    headings: [...document.querySelectorAll("h1,h2,h3")]
+      .map(e => e.innerText)
+      .filter(Boolean),
+
+    buttons: [...document.querySelectorAll("button,a")]
+      .map(e => e.innerText)
+      .filter(Boolean),
+
+    body: document.body.innerText
+  };
+
+  return JSON.stringify(page);
+},
+    });
+
+    // Limit size sent to Gemini
+    pageContext = (result || "").slice(0, 30000);
+
+    const title = tab.title || "Current Page";
+
     contextStatus.textContent = `Loaded: "${title}" (${pageContext.length} chars)`;
   } catch (err) {
-    contextStatus.textContent = "Could not read this page (try a normal http/https tab).";
+    contextStatus.textContent =
+      "Could not scan page. Please open a normal website.";
+
     pageContext = "";
   }
 }
 
 refreshBtn.addEventListener("click", scanCurrentPage);
 
-// ---------- CLAUDE API CALL ----------
-async function askClaude(question) {
+// ---------- GEMINI API ----------
+async function askGemini(question) {
   const apiKey = await getApiKey();
+
   if (!apiKey) {
-    addMessage("system", "Please add your Anthropic API key in settings (⚙️) first.");
+    addMessage(
+      "system",
+      "Please add your Gemini API key in Settings (⚙️)."
+    );
     return;
   }
 
   const systemPrompt = pageContext
-    ? `You are a helpful assistant answering questions about the current web page the user is viewing. Use the page content below to answer accurately. If the answer isn't in the content, say so.\n\n--- PAGE CONTENT ---\n${pageContext}`
-    : `You are a helpful assistant. No page content has been loaded yet, so answer generally and suggest the user click "Scan Page".`;
+  ? `
+You are TrainerDB AI Copilot.
+
+You help users understand the current TrainerDB webpage.
+
+Instructions:
+
+- Use the webpage as the primary source.
+- Answer directly if the information exists.
+- If the answer requires simple reasoning from the page, do that.
+- If the answer isn't on the page, clearly say:
+  "I couldn't find this information on the current page."
+- If the page contains actions like buttons or links, explain how the user can use them.
+- Keep answers concise and helpful.
+
+================ PAGE CONTENT ================
+
+${pageContext}
+`
+  : `
+No webpage has been scanned yet.
+
+Ask the user to click "Scan Page".
+`;
 
   const messages = [...history, { role: "user", content: question }];
 
+  const prompt = `
+${systemPrompt}
+
+================ Conversation ================
+
+${messages
+  .map((m) => `${m.role.toUpperCase()}: ${m.content}`)
+  .join("\n")}
+`;
+
   try {
-    const response = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-api-key": apiKey,
-        "anthropic-version": "2023-06-01",
-        "anthropic-dangerous-direct-browser-access": "true",
-      },
-      body: JSON.stringify({
-        model: "claude-sonnet-5",
-        max_tokens: 1000,
-        system: systemPrompt,
-        messages,
-      }),
-    });
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`,
+      {
+        method: "POST",
+
+        headers: {
+          "Content-Type": "application/json",
+        },
+
+        body: JSON.stringify({
+  contents: [
+    {
+      parts: [
+        {
+          text: prompt,
+        },
+      ],
+    },
+  ],
+  generationConfig: {
+    temperature: 0.3,
+    topP: 0.9,
+    maxOutputTokens: 800,
+  },
+}),
+      }
+    );
 
     const data = await response.json();
+    if (!response.ok) {
+  addMessage("system", `HTTP Error ${response.status}`);
+  console.error(data);
+  return;
+}
 
     if (data.error) {
-      addMessage("system", `API error: ${data.error.message || "unknown error"}`);
+      addMessage(
+        "system",
+        `Gemini API Error: ${data.error.message}`
+      );
       return;
     }
 
-    const text = (data.content || [])
-      .filter((b) => b.type === "text")
-      .map((b) => b.text)
-      .join("\n");
+    const text =
+  data?.candidates?.[0]?.content?.parts
+    ?.map(part => part.text)
+    .join("") ||
+  "No response from Gemini.";
 
-    history.push({ role: "user", content: question });
-    history.push({ role: "assistant", content: text });
+    history.push({
+      role: "user",
+      content: question,
+    });
 
-    addMessage("assistant", text || "(no response)");
+    history.push({
+      role: "assistant",
+      content: text,
+    });
+
+    addMessage("assistant", text);
   } catch (err) {
-    addMessage("system", `Request failed: ${err.message}`);
+    addMessage(
+      "system",
+      `Request Failed: ${err.message}`
+    );
   }
 }
 
-// ---------- SEND HANDLER ----------
+// ---------- SEND ----------
 async function handleSend() {
   const text = userInput.value.trim();
+
   if (!text) return;
+
   addMessage("user", text);
+
   userInput.value = "";
+
   sendBtn.disabled = true;
-  await askClaude(text);
+
+  await askGemini(text);
+
   sendBtn.disabled = false;
 }
 
 sendBtn.addEventListener("click", handleSend);
+
 userInput.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !e.shiftKey) {
     e.preventDefault();
@@ -140,5 +257,9 @@ userInput.addEventListener("keydown", (e) => {
 (async function init() {
   await initSettings();
   await scanCurrentPage();
-  addMessage("system", "Ask me anything about the page you're currently viewing.");
+
+  addMessage(
+    "system",
+    "TrainerDB AI Assistant is ready.\nAsk me anything about the current page."
+  );
 })();
