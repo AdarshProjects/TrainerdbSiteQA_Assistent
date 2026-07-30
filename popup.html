@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>TrainerDB Assistant</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <span class="dot"></span>
+      <h1>TrainerDB Assistant</h1>
+      <button id="settingsBtn" title="Settings">⚙️</button>
+    </header>
+
+    <!-- Settings panel: shown until an API key is saved -->
+    <section id="settingsPanel" class="panel hidden">
+      <label for="apiKeyInput">Anthropic API Key</label>
+      <input id="apiKeyInput" type="password" placeholder="sk-ant-..." />
+      <button id="saveKeyBtn">Save Key</button>
+      <p class="hint">
+        Stored only in your browser's local extension storage. Get a key at
+        console.anthropic.com.
+      </p>
+    </section>
+
+    <!-- Page context bar -->
+    <section class="contextBar">
+      <span id="contextStatus">No page content loaded yet</span>
+      <button id="refreshBtn" title="Re-scan current page">↻ Scan Page</button>
+    </section>
+
+    <!-- Chat log -->
+    <main id="chatLog" class="chatLog"></main>
+
+    <!-- Input -->
+    <footer class="inputBar">
+      <textarea id="userInput" placeholder="Ask something about this page..." rows="2"></textarea>
+      <button id="sendBtn">Send</button>
+    </footer>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

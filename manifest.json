@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "TrainerDB AI Assistant",
+  "version": "1.0.0",
+  "description": "Ask questions about the current page and get AI-powered answers using its content.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": ["https://api.anthropic.com/*"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "TrainerDB Assistant"
+  }
+}
